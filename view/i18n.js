@@ -1,8 +1,10 @@
 // UI language and copy for the view.
 //
-// Orca exposes its UI language as `window.orca.locale` (a BCP-47 tag such as `zh-CN`). When
-// that is missing the browser's `navigator.language` is used, and when both are missing the
-// view falls back to English. Any `zh` tag selects Simplified Chinese; everything else is English.
+// Orca exposes its UI language as `window.orca.locale` (a BCP-47 tag such as `zh-CN`). It is only
+// known once Orca's `hello` arrives; before that it returns `navigator.language`, so read it when
+// drawing and never keep the result (app.js redraws when it changes). When it is missing
+// `navigator.language` is used, and when both are missing the view falls back to English.
+// Any `zh` tag selects Simplified Chinese; everything else is English.
 // The English copy is the original view copy; the Chinese copy keeps the same meaning and uses
 // the plugin's glossary (Agent, 子 Agent, 工作区, 工作树, Token, 费用, 耗时, 运行, 调用, 工具调用,
 // 会话记录, 提示词).

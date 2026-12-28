@@ -501,7 +501,7 @@ async function loadStats() {
     const answer = await api.plugin.request('trace.stats', { project }, { timeoutMs: 30000 });
     state.stats = { ...answer, project };
   } catch (error) {
-    state.stats = { stats: null, notice: copy().statsError(`${error?.code ?? 'error'}: ${error?.message ?? error}`), project };
+    state.stats = { stats: null, error: `${error?.code ?? 'error'}: ${error?.message ?? error}`, project };
   } finally {
     state.statsFor = project;
     state.statsLoading = false;
@@ -545,7 +545,7 @@ function deliveryHtml() {
   const c = copy();
   const answer = state.stats;
   if (!answer || state.statsFor !== state.project) return `<div class="empty">${esc(c.loadingDelivery)}</div>`;
-  if (!answer.stats) return `<div class="empty">${esc(answer.notice ? c.noticeText(answer.notice) : c.noDelivery)}</div>`;
+  if (!answer.stats) return `<div class="empty">${esc(answer.error ? c.statsError(answer.error) : answer.notice ? c.noticeText(answer.notice) : c.noDelivery)}</div>`;
   const stats = answer.stats;
   const day = stats.total['24h'];
   const week = stats.total['7d'];
@@ -641,9 +641,12 @@ function setTextNode(element, text) {
   }
 }
 
+let shownLocale = null; // the language the static text was last written in
+
 // The HTML files keep the English copy as a fallback; this replaces it with the active language.
 function applyStaticText() {
   const c = copy();
+  shownLocale = locale();
   document.documentElement.lang = locale() === 'zh' ? 'zh-CN' : 'en';
   setAttr('project', 'aria-label', c.projectSelect);
   setAttr('ws', 'aria-label', c.workspaceSelect);
@@ -684,6 +687,15 @@ function applyStaticText() {
     element.title = label;
     element.setAttribute('aria-label', label);
   }
+}
+
+// Orca's language arrives with `hello`, after this script has started: until then
+// window.orca.locale is the system language. Orca emits `theme` right after setting it, so that is
+// when the language is read again.
+function syncLocale() {
+  if (locale() === shownLocale) return;
+  applyStaticText();
+  render(true);
 }
 
 function select(id) {
@@ -778,6 +790,7 @@ function wire() {
 }
 
 async function boot() {
+  api.on('theme', syncLocale); // before the first await, so the event cannot be missed
   // An editor tab may carry its own view settings in the .agenttrace file.
   if (api.document?.get) {
     try {
